@@ -3,6 +3,9 @@ package com.github.jpmand.openproject.idea.tasks
 import com.github.jpmand.openproject.idea.api.OpenProjectHttpClient
 import com.github.jpmand.openproject.idea.core.OpenProjectClientPool
 import com.github.jpmand.openproject.idea.core.describeError
+import com.intellij.credentialStore.CredentialAttributes
+import com.intellij.credentialStore.generateServiceName
+import com.intellij.ide.passwordSafe.PasswordSafe
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.tasks.TaskRepositoryType
 import com.intellij.tasks.impl.LocalTaskImpl
@@ -87,6 +90,49 @@ class OpenProjectRepositoryTest : BasePlatformTestCase() {
             assertEquals("Demo", repository.projectName)
             assertTrue(repository.assignedToMeOnly)
             assertEquals(OpenProjectRepository.API_KEY_USER, repository.username)
+        } finally {
+            com.intellij.openapi.util.Disposer.dispose(editor)
+        }
+    }
+
+    fun `test a copy does not write the token to the password safe again`() {
+        val repository = type().createRepository() as OpenProjectRepository
+        repository.url = "https://op.example.com"
+        repository.password = "secret-token"
+        // Copying loads the original's token, which stores it once.
+        val copy = repository.clone()
+        val attributes = CredentialAttributes(generateServiceName("Tasks", "${type().name} ${repository.url}"), repository.username)
+        PasswordSafe.instance.set(attributes, null)
+
+        // Settings | Tasks | Servers compares its copies on the EDT, where the password safe must not be used.
+        assertEquals(repository, copy)
+        assertEquals("secret-token", copy.password)
+        assertNull(PasswordSafe.instance.get(attributes))
+    }
+
+    fun `test the projects and queries loaded from the server do not apply the other settings`() {
+        val repository = type().createRepository() as OpenProjectRepository
+        repository.url = "https://op.example.com"
+        repository.projectId = 4
+        repository.savedQueryId = 9
+        var changes = 0
+        val editor = type().createEditor(repository, project) { changes++ } as OpenProjectRepositoryEditor
+        try {
+            editor.createComponent()
+            // Differs from the URL field now: a full apply would set the field's URL again.
+            repository.url = "https://other.example.com"
+            val projects = listOf(OpenProjectRepositoryEditor.Item(3, "Other"), OpenProjectRepositoryEditor.Item(4, "Demo"))
+            val queries = listOf(OpenProjectRepositoryEditor.Item(9, "My open work"))
+
+            editor.showServerData(projects, queries)
+            assertEquals(4L, repository.projectId)
+            assertEquals("Demo", repository.projectName)
+            assertEquals(9L, repository.savedQueryId)
+            assertEquals("https://other.example.com", repository.url)
+            assertEquals("the list of servers shows the project's name", 1, changes)
+
+            editor.showServerData(projects, queries)
+            assertEquals("nothing changed", 1, changes)
         } finally {
             com.intellij.openapi.util.Disposer.dispose(editor)
         }

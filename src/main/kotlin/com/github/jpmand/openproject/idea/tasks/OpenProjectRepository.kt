@@ -69,6 +69,10 @@ class OpenProjectRepository : BaseRepository {
     }
 
     private constructor(other: OpenProjectRepository) : super(other) {
+        // If password already present, do not call loadPassword()
+        // During clone: this avoid BaseRepository's loadPassword() to save the error back to PasswordSafe,
+        // causing the EDT SlowOperation exception
+        myPasswordLoaded = !myPassword.isNullOrEmpty()
         projectId = other.projectId
         projectName = other.projectName
         assignedToMeOnly = other.assignedToMeOnly

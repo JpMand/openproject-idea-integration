@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.annotations.VisibleForTesting
 import javax.swing.DefaultComboBoxModel
 import javax.swing.JComponent
 import javax.swing.SwingUtilities
@@ -31,10 +32,11 @@ import javax.swing.SwingUtilities
 class OpenProjectRepositoryEditor(
     project: Project,
     repository: OpenProjectRepository,
-    changeListener: Consumer<in OpenProjectRepository>,
+    private val changeListener: Consumer<in OpenProjectRepository>,
 ) : BaseRepositoryEditor<OpenProjectRepository>(project, repository, changeListener) {
 
-    private data class Item(val id: Long, val name: String) {
+    @VisibleForTesting
+    internal data class Item(val id: Long, val name: String) {
         override fun toString(): String = name
     }
 
@@ -46,6 +48,7 @@ class OpenProjectRepositoryEditor(
 
     private val cs = OpenProjectProjectScope.getInstance(project).childScope("OpenProjectRepositoryEditor")
     private var loadJob: Job? = null
+    private var fillingCombos = false
 
     init {
         myUsernameLabel.isVisible = false
@@ -105,15 +108,30 @@ class OpenProjectRepositoryEditor(
     }
 
     override fun apply() {
-        val project = projectCombo.selectedItem as? Item
-        val query = queryCombo.selectedItem as? Item
-        myRepository.projectId = project?.id ?: 0
-        myRepository.projectName = project?.takeIf { it.id > 0 }?.name
-        myRepository.savedQueryId = query?.id ?: 0
+        applySelection()
         myRepository.assignedToMeOnly = assignedToMeCheckBox.isSelected
         myRepository.fullTextSearch = fullTextCheckBox.isSelected
         myRepository.username = OpenProjectRepository.API_KEY_USER
         super.apply()
+    }
+
+    /** Takes the project and saved query shown in the combos; true if they changed. */
+    private fun applySelection(): Boolean {
+        val project = projectCombo.selectedItem as? Item
+        val query = queryCombo.selectedItem as? Item
+        val projectId = project?.id ?: 0
+        val projectName = project?.takeIf { it.id > 0 }?.name
+        val savedQueryId = query?.id ?: 0
+        if (projectId == myRepository.projectId && projectName == myRepository.projectName && savedQueryId == myRepository.savedQueryId) return false
+        myRepository.projectId = projectId
+        myRepository.projectName = projectName
+        myRepository.savedQueryId = savedQueryId
+        return true
+    }
+
+    /** Edits of the settings apply them, but the combos selecting an item while [showServerData] fills them do not. */
+    override fun doApply() {
+        if (!fillingCombos) super.doApply()
     }
 
     override fun afterTestConnection(connectionSuccessful: Boolean) {
@@ -149,11 +167,26 @@ class OpenProjectRepositoryEditor(
                 null
             } ?: return@launch
             // The settings dialog is modal.
-            withContext(DIALOG_UI) {
-                fill(projectCombo, listOf(allProjects()) + loaded.first, myRepository.projectId)
-                fill(queryCombo, listOf(noQuery()) + loaded.second, myRepository.savedQueryId)
-            }
+            withContext(DIALOG_UI) { showServerData(loaded.first, loaded.second) }
         }
+    }
+
+    /**
+     * Fills the combos with the server's projects and saved queries, keeping the selection where it is still there.
+     * Only the project and query are taken over (e.g. the project's name for the list of servers): a full [apply]
+     * writes the token to the password safe and reads the commit message format under a read lock, neither of which
+     * [DIALOG_UI] allows.
+     */
+    @VisibleForTesting
+    internal fun showServerData(projects: List<Item>, queries: List<Item>) {
+        fillingCombos = true
+        try {
+            fill(projectCombo, listOf(allProjects()) + projects, myRepository.projectId)
+            fill(queryCombo, listOf(noQuery()) + queries, myRepository.savedQueryId)
+        } finally {
+            fillingCombos = false
+        }
+        if (applySelection()) changeListener.consume(myRepository)
     }
 
     private fun fill(combo: ComboBox<Item>, items: List<Item>, selectedId: Long) {
