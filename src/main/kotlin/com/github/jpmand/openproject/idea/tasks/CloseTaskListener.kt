@@ -54,7 +54,7 @@ class CloseTaskListener : AnActionListener {
         private fun notifyClosed(project: Project, task: LocalTask, status: String?) {
             val message = message(task, status)
             logger<CloseTaskListener>().info(message)
-            NotificationGroupManager.getInstance().getNotificationGroup("OpenProject")
+            NotificationGroupManager.getInstance().getNotificationGroup("com.github.jpmand.openproject.idea")
                 .createNotification(message, NotificationType.INFORMATION)
                 .notify(project)
         }

@@ -61,12 +61,12 @@
     <resource-bundle>messages.OpenProjectBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.intellij">
-        <notificationGroup id="OpenProject" displayType="BALLOON" key="notification.group.name"/>
+        <notificationGroup id="com.github.jpmand.openproject.idea" displayType="BALLOON" key="notification.group.name"/>
         <tasks.repositoryType implementation="com.github.jpmand.openproject.idea.tasks.OpenProjectRepositoryType"/>
 
-        <toolWindow id="OpenProject" anchor="bottom" canCloseContents="true" icon="/icons/toolWindowOpenProject.svg"
+        <toolWindow id="com.github.jpmand.openproject.idea" anchor="bottom" canCloseContents="true" icon="/icons/toolWindowOpenProject.svg"
                     factoryClass="com.github.jpmand.openproject.idea.ui.toolwindow.OpenProjectToolWindowFactory"/>
-        <statusBarWidgetFactory id="OpenProject.ActiveWorkPackage"
+        <statusBarWidgetFactory id="com.github.jpmand.openproject.idea.ActiveWorkPackage"
                                 implementation="com.github.jpmand.openproject.idea.ui.ActiveWorkPackageWidgetFactory"/>
     </extensions>
 
@@ -76,51 +76,51 @@
     </applicationListeners>
 
     <actions resource-bundle="messages.OpenProjectBundle">
-        <action id="OpenProject.NewListTab" class="com.github.jpmand.openproject.idea.actions.NewWorkPackageListAction"
+        <action id="com.github.jpmand.openproject.idea.NewListTab" class="com.github.jpmand.openproject.idea.actions.NewWorkPackageListAction"
                 icon="AllIcons.General.Add"/>
-        <action id="OpenProject.OpenActiveWorkPackage" class="com.github.jpmand.openproject.idea.actions.OpenActiveWorkPackageAction"/>
-        <action id="OpenProject.LogTime" class="com.github.jpmand.openproject.idea.actions.LogTimeAction"/>
-        <action id="OpenProject.OpenOnTheRight" class="com.github.jpmand.openproject.idea.actions.OpenOnTheRightAction"
+        <action id="com.github.jpmand.openproject.idea.OpenActiveWorkPackage" class="com.github.jpmand.openproject.idea.actions.OpenActiveWorkPackageAction"/>
+        <action id="com.github.jpmand.openproject.idea.LogTime" class="com.github.jpmand.openproject.idea.actions.LogTimeAction" />
+        <action id="com.github.jpmand.openproject.idea.OpenOnTheRight" class="com.github.jpmand.openproject.idea.actions.OpenOnTheRightAction"
                 icon="AllIcons.Actions.PreviewDetailsVertically"/>
-        <action id="OpenProject.OpenInNewTab" class="com.github.jpmand.openproject.idea.actions.OpenInNewTabAction"
+        <action id="com.github.jpmand.openproject.idea.OpenInNewTab" class="com.github.jpmand.openproject.idea.actions.OpenInNewTabAction"
                 icon="AllIcons.Actions.OpenNewTab"/>
-        <action id="OpenProject.OpenInBrowser" class="com.github.jpmand.openproject.idea.actions.OpenWorkPackageInBrowserAction"
+        <action id="com.github.jpmand.openproject.idea.OpenInBrowser" class="com.github.jpmand.openproject.idea.actions.OpenWorkPackageInBrowserAction"
                 icon="AllIcons.General.Web"/>
-        <action id="OpenProject.CopyLink" class="com.github.jpmand.openproject.idea.actions.CopyWorkPackageLinkAction"
+        <action id="com.github.jpmand.openproject.idea.CopyLink" class="com.github.jpmand.openproject.idea.actions.CopyWorkPackageLinkAction"
                 icon="AllIcons.Actions.Copy"/>
-        <action id="OpenProject.StartWorking" class="com.github.jpmand.openproject.idea.actions.StartWorkingAction"
+        <action id="com.github.jpmand.openproject.idea.StartWorking" class="com.github.jpmand.openproject.idea.actions.StartWorkingAction"
                 icon="AllIcons.Actions.Execute"/>
-        <action id="OpenProject.Refresh" class="com.github.jpmand.openproject.idea.actions.RefreshAction"/>
+        <action id="com.github.jpmand.openproject.idea.Refresh" class="com.github.jpmand.openproject.idea.actions.RefreshAction"/>
 
-        <group id="OpenProject.ToolsMenu" popup="true" icon="/icons/openproject.svg">
-            <reference ref="OpenProject.OpenActiveWorkPackage"/>
-            <reference ref="OpenProject.LogTime"/>
+        <group id="com.github.jpmand.openproject.idea.ToolsMenu" popup="true" icon="/icons/openproject.svg">
+            <reference ref="com.github.jpmand.openproject.idea.OpenActiveWorkPackage"/>
+            <reference ref="com.github.jpmand.openproject.idea.LogTime"/>
             <add-to-group group-id="ToolsMenu" anchor="after" relative-to-action="tasks.group"/>
         </group>
-        <group id="OpenProject.TaskActions">
+        <group id="com.github.jpmand.openproject.idea.TaskActions">
             <separator/>
-            <reference ref="OpenProject.OpenActiveWorkPackage"/>
-            <reference ref="OpenProject.LogTime"/>
+            <reference ref="com.github.jpmand.openproject.idea.OpenActiveWorkPackage"/>
+            <reference ref="com.github.jpmand.openproject.idea.LogTime"/>
             <add-to-group group-id="task.actions" anchor="last"/>
         </group>
-        <group id="OpenProject.WorkPackageToolbar">
-            <reference ref="OpenProject.Refresh"/>
+        <group id="com.github.jpmand.openproject.idea.WorkPackageToolbar">
+            <reference ref="com.github.jpmand.openproject.idea.Refresh"/>
             <separator/>
-            <reference ref="OpenProject.StartWorking"/>
-            <reference ref="OpenProject.LogTime"/>
+            <reference ref="com.github.jpmand.openproject.idea.StartWorking"/>
+            <reference ref="com.github.jpmand.openproject.idea.LogTime"/>
             <separator/>
-            <reference ref="OpenProject.OpenInBrowser"/>
-            <reference ref="OpenProject.CopyLink"/>
+            <reference ref="com.github.jpmand.openproject.idea.OpenInBrowser"/>
+            <reference ref="com.github.jpmand.openproject.idea.CopyLink"/>
         </group>
-        <group id="OpenProject.WorkPackagePopup">
-            <reference ref="OpenProject.OpenOnTheRight"/>
-            <reference ref="OpenProject.OpenInNewTab"/>
+        <group id="com.github.jpmand.openproject.idea.WorkPackagePopup">
+            <reference ref="com.github.jpmand.openproject.idea.OpenOnTheRight"/>
+            <reference ref="com.github.jpmand.openproject.idea.OpenInNewTab"/>
             <separator/>
-            <reference ref="OpenProject.StartWorking"/>
-            <reference ref="OpenProject.LogTime"/>
+            <reference ref="com.github.jpmand.openproject.idea.StartWorking"/>
+            <reference ref="com.github.jpmand.openproject.idea.LogTime"/>
             <separator/>
-            <reference ref="OpenProject.OpenInBrowser"/>
-            <reference ref="OpenProject.CopyLink"/>
+            <reference ref="com.github.jpmand.openproject.idea.OpenInBrowser"/>
+            <reference ref="com.github.jpmand.openproject.idea.CopyLink"/>
         </group>
     </actions>
 </idea-plugin>

@@ -207,7 +207,7 @@ class WorkPackageListPanel(
     private val loadingLabel = JBLabel(AnimatedIcon.Default.INSTANCE).apply { isVisible = false }
     private var preview: WorkPackageDetailPanel? = null
     private var restoringSelection = false
-    private val splitter = OnePixelSplitter(false, "OpenProject.List.Preview", 0.55f)
+    private val splitter = OnePixelSplitter(false, "com.github.jpmand.openproject.idea.List.Preview", 0.55f)
     /** Refresh, retry and server changes: the current query is loaded again (the newest load wins, see init). */
     private val reloadRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val previousLink = ActionLink(OpenProjectBundle.message("list.page.previous")) { viewState.update { it.copy(page = (it.page - 1).coerceAtLeast(1)) } }
@@ -494,7 +494,7 @@ class WorkPackageListPanel(
 
     private fun header(): JComponent {
         val group = DefaultActionGroup(
-            ActionManager.getInstance().getAction("OpenProject.Refresh"),
+            ActionManager.getInstance().getAction("com.github.jpmand.openproject.idea.Refresh"),
             object : DumbAwareAction(OpenProjectBundle.message("list.configure"), null, AllIcons.General.GearPlain) {
                 override fun getActionUpdateThread() = ActionUpdateThread.EDT
                 override fun actionPerformed(e: AnActionEvent) = configureView()
@@ -521,9 +521,9 @@ class WorkPackageListPanel(
                 override fun actionPerformed(e: AnActionEvent) = openAsNewTab()
             },
             Separator.getInstance(),
-            ActionManager.getInstance().getAction("OpenProject.LogTime"),
+            ActionManager.getInstance().getAction("com.github.jpmand.openproject.idea.LogTime"),
         )
-        val toolbar = ActionManager.getInstance().createActionToolbar("OpenProject.WorkPackageList", group, true)
+        val toolbar = ActionManager.getInstance().createActionToolbar("com.github.jpmand.openproject.idea.WorkPackageList", group, true)
         toolbar.targetComponent = table
         val controls = JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(12), JBUI.scale(3))).apply {
             isOpaque = false
@@ -594,7 +594,7 @@ class WorkPackageListPanel(
                 if (e.keyCode == KeyEvent.VK_ENTER && openSelected()) e.consume()
             }
         })
-        PopupHandler.installPopupMenu(table, "OpenProject.WorkPackagePopup", "OpenProject.WorkPackageListPopup")
+        PopupHandler.installPopupMenu(table, "com.github.jpmand.openproject.idea.WorkPackagePopup", "com.github.jpmand.openproject.idea.WorkPackageListPopup")
 
         val header = table.tableHeader
         val original = header.defaultRenderer
@@ -653,7 +653,7 @@ class WorkPackageListPanel(
                 override fun getActionUpdateThread() = ActionUpdateThread.EDT
                 override fun actionPerformed(e: AnActionEvent) = configureView()
             },
-        ), "OpenProject.WorkPackageListHeader")
+        ), "com.github.jpmand.openproject.idea.WorkPackageListHeader")
     }
 
     /** Persists column order and widths after the user dragged or resized header columns. */

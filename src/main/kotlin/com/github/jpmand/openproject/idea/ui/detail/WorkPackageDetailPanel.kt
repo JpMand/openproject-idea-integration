@@ -276,11 +276,11 @@ class WorkPackageDetailPanel(
         // As wide as the visible area, so that rows wrap and the properties take fewer columns when the page gets narrower.
         val left = JBScrollPane(main).apply { border = JBUI.Borders.empty() }
         return when (layout) {
-            Layout.PREVIEW -> OnePixelSplitter(true, "OpenProject.Preview.Split", 0.55f).apply {
+            Layout.PREVIEW -> OnePixelSplitter(true, "com.github.jpmand.openproject.idea.Preview.Split", 0.55f).apply {
                 firstComponent = left
                 secondComponent = tabs
             }
-            Layout.TAB -> OnePixelSplitter(false, "OpenProject.WorkPackageTab.Split", 0.55f).apply {
+            Layout.TAB -> OnePixelSplitter(false, "com.github.jpmand.openproject.idea.WorkPackageTab.Split", 0.55f).apply {
                 firstComponent = left
                 secondComponent = tabs
             }
@@ -640,7 +640,7 @@ class WorkPackageDetailPanel(
     }
 
     private fun notify(message: String, type: NotificationType, retry: (() -> Unit)? = null) {
-        val notification = NotificationGroupManager.getInstance().getNotificationGroup("OpenProject").createNotification(message, type)
+        val notification = NotificationGroupManager.getInstance().getNotificationGroup("com.github.jpmand.openproject.idea").createNotification(message, type)
         if (retry != null) {
             notification.addAction(NotificationAction.createSimpleExpiring(OpenProjectBundle.message("detail.conflict.reapply")) { retry() })
         }
@@ -676,10 +676,10 @@ class WorkPackageDetailPanel(
     private fun toolbar(): JComponent {
         val actions = ActionManager.getInstance()
         val group = when (layout) {
-            Layout.TAB -> actions.getAction("OpenProject.WorkPackageToolbar") as ActionGroup
+            Layout.TAB -> actions.getAction("com.github.jpmand.openproject.idea.WorkPackageToolbar") as ActionGroup
             Layout.PREVIEW -> DefaultActionGroup().apply {
-                add(actions.getAction("OpenProject.OpenInNewTab"))
-                add(actions.getAction("OpenProject.WorkPackageToolbar") as ActionGroup)
+                add(actions.getAction("com.github.jpmand.openproject.idea.OpenInNewTab"))
+                add(actions.getAction("com.github.jpmand.openproject.idea.WorkPackageToolbar") as ActionGroup)
                 onClose?.let { close ->
                     add(Separator.getInstance())
                     add(object : DumbAwareAction(OpenProjectBundle.message("preview.close"), null, AllIcons.Actions.Close) {
@@ -689,7 +689,7 @@ class WorkPackageDetailPanel(
                 }
             }
         }
-        val toolbar = actions.createActionToolbar("OpenProject.WorkPackage", group, true)
+        val toolbar = actions.createActionToolbar("com.github.jpmand.openproject.idea.WorkPackage", group, true)
         toolbar.targetComponent = content
         return toolbar.component.apply { border = JBUI.Borders.customLineBottom(JBColor.border()) }
     }

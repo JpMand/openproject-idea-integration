@@ -181,7 +181,7 @@ class ActiveWorkPackageWidget(private val project: Project) : StatusBarWidget, S
     }
 
     companion object {
-        const val ID = "OpenProject.ActiveWorkPackage"
+        const val ID = "com.github.jpmand.openproject.idea.ActiveWorkPackage"
 
         /** The longest text shown in the status bar, ellipsis included. */
         internal const val MAX_TEXT_LENGTH = 60

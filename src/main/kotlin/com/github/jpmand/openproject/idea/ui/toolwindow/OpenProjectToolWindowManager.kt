@@ -83,7 +83,7 @@ class OpenProjectToolWindowManager(private val project: Project) : PersistentSta
 
     /** Called once by the tool window factory: the main list and the tabs open before the IDE was closed. */
     fun install(toolWindow: ToolWindow) {
-        (toolWindow as? ToolWindowEx)?.setTabActions(ActionManager.getInstance().getAction("OpenProject.NewListTab"))
+        (toolWindow as? ToolWindowEx)?.setTabActions(ActionManager.getInstance().getAction("com.github.jpmand.openproject.idea.NewListTab"))
         val contents = toolWindow.contentManager
         restoring = true
         try {

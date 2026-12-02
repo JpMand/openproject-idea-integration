@@ -13,13 +13,13 @@ data class WorkPackageRef(val server: OpenProjectServer, val workPackage: WorkPa
 object OpenProjectDataKeys {
     /** The selected work package (list) or the one shown (work package tab, preview). */
     @JvmField
-    val WORK_PACKAGE: DataKey<WorkPackageRef> = DataKey.create("OpenProject.WorkPackage")
+    val WORK_PACKAGE: DataKey<WorkPackageRef> = DataKey.create("com.github.jpmand.openproject.idea.WorkPackage")
 
     /** Asks the panel that provided the context to reload (e.g. after logging time or changing the status). */
     @JvmField
-    val REFRESHER: DataKey<Runnable> = DataKey.create("OpenProject.Refresher")
+    val REFRESHER: DataKey<Runnable> = DataKey.create("com.github.jpmand.openproject.idea.Refresher")
 
     /** The work package list in context ("Open on the Right"). */
     @JvmField
-    val LIST_PANEL: DataKey<WorkPackageListPanel> = DataKey.create("OpenProject.ListPanel")
+    val LIST_PANEL: DataKey<WorkPackageListPanel> = DataKey.create("com.github.jpmand.openproject.idea.ListPanel")
 }
