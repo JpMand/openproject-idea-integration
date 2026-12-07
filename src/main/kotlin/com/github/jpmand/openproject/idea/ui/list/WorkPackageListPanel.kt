@@ -1,7 +1,7 @@
 package com.github.jpmand.openproject.idea.ui.list
 
 import com.github.jpmand.openproject.idea.OpenProjectBundle
-import com.github.jpmand.openproject.idea.actions.LogTimeAction
+import com.github.jpmand.openproject.idea.actions.logTime
 import com.github.jpmand.openproject.idea.api.Filters
 import com.github.jpmand.openproject.idea.api.OpenProjectApiException
 import com.github.jpmand.openproject.idea.api.SortSpec
@@ -857,7 +857,7 @@ class WorkPackageListPanel(
         }
 
         fun logTimeOnActive() {
-            active?.let { LogTimeAction.logTime(project, it.serverId, it.workPackageId) }
+            active?.let { logTime(project, it.serverId, it.workPackageId) }
         }
 
         fun show(active: ActiveWorkPackage?) {

@@ -42,7 +42,7 @@ import javax.swing.JPanel
  * "Open as New Tab") and work package tabs. Open tabs and their list views are remembered in the workspace.
  */
 @Service(Service.Level.PROJECT)
-@State(name = "OpenProjectToolWindow", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
+@State(name = "com.github.jpmand.openproject.idea.ToolWindow", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
 class OpenProjectToolWindowManager(private val project: Project) : PersistentStateComponent<OpenProjectToolWindowManager.TabsState> {
 
     class TabsState {
@@ -295,7 +295,7 @@ class OpenProjectToolWindowManager(private val project: Project) : PersistentSta
     internal fun selectedPanel(): JComponent? = (toolWindow()?.contentManager?.selectedContent?.component as? LazyTab)?.realize()
 
     companion object {
-        const val TOOL_WINDOW_ID = "OpenProject"
+        const val TOOL_WINDOW_ID = "com.github.jpmand.openproject.idea"
         const val LIST = "list"
         const val WORK_PACKAGE = "workPackage"
         private const val TITLE_LENGTH = 40

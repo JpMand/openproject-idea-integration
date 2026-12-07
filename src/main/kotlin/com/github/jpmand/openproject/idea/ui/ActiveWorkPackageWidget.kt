@@ -1,7 +1,7 @@
 package com.github.jpmand.openproject.idea.ui
 
 import com.github.jpmand.openproject.idea.OpenProjectBundle
-import com.github.jpmand.openproject.idea.actions.LogTimeAction
+import com.github.jpmand.openproject.idea.actions.logTime
 import com.github.jpmand.openproject.idea.core.ActiveWorkPackage
 import com.github.jpmand.openproject.idea.core.ActiveWorkPackageTracker
 import com.github.jpmand.openproject.idea.core.OpenProjectProjectScope
@@ -117,7 +117,7 @@ class ActiveWorkPackageWidget(private val project: Project) : StatusBarWidget, S
             BrowserUtil.browse("${active.serverId}/work_packages/${active.workPackageId}")
         },
         ActiveAction(OpenProjectBundle.message("widget.action.log.time"), AllIcons.Vcs.History, enabled = { canLogTime != false }) { active ->
-            LogTimeAction.logTime(project, active.serverId, active.workPackageId)
+            logTime(project, active.serverId, active.workPackageId)
         },
     )
 

@@ -13,7 +13,7 @@ import com.intellij.util.xmlb.annotations.XMap
 
 /** Remembers the configuration of each work package list (per tool window tab) in the workspace file (not shared through VCS). */
 @Service(Service.Level.PROJECT)
-@State(name = "OpenProjectWorkPackageViews", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
+@State(name = "com.github.jpmand.openproject.idea.Workpackage.Views", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
 class WorkPackageListViews : PersistentStateComponent<WorkPackageListViews.ViewsState> {
 
     class ViewsState {
