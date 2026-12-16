@@ -443,7 +443,7 @@ class WorkPackageListPanel(
         fun named(id: Long, name: String) = ValueOption(id.toString(), name)
         return when (elementType) {
             "Status" -> connection.statuses().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color)) }
-            "Type" -> connection.types().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color)) }
+            "Type" -> connection.types().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color), it.description) }
             "Priority" -> connection.priorities().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color)) }
             "Project" -> connection.projects().map { named(it.id, it.name) }
             "Label" -> connection.labels().map { named(it.id, it.name) }

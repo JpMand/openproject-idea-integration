@@ -29,7 +29,7 @@ import javax.swing.event.DocumentEvent
 import javax.swing.JPanel
 
 /** One entry of a quick filter dropdown; a null [filter] removes the filter ("Any"). [color]: e.g. a status color. */
-data class QuickChoice(val title: String, val filter: FilterSpec?, val color: java.awt.Color? = null)
+data class QuickChoice(val title: String, val filter: FilterSpec?, val color: java.awt.Color? = null, val description: String? = null)
 
 /** A dropdown above the table that sets one filter ([name]) to a single value, like the issue trackers' filter rows. */
 data class QuickFilterDef(
@@ -54,7 +54,7 @@ data class QuickFilterDef(
         else -> specials.firstOrNull { it.filter == filters[0] }
     }
 
-    fun valueChoice(option: ValueOption) = QuickChoice(option.title, FilterSpec(name, "=", listOf(option.id)), option.color)
+    fun valueChoice(option: ValueOption) = QuickChoice(option.title, FilterSpec(name, "=", listOf(option.id)), option.color, option.description)
 
     companion object {
         private fun message(key: String) = OpenProjectBundle.message(key)
@@ -275,7 +275,7 @@ class QuickFilterLink(
                 val choices = def.specials + loaded.filter { it.id !in specialIds }.map(def::valueChoice)
                 val selected = def.selected(current) ?: choices.firstOrNull { current.singleOrNull() == it.filter }
                 JBPopupFactory.getInstance().createPopupChooserBuilder(choices)
-                    .setRenderer(swatchListRenderer<QuickChoice>({ it.title }, { it.color }))
+                    .setRenderer(swatchListRenderer<QuickChoice>({ it.title }, { it.color }, tooltip = { it.description }))
                     .setNamerForFiltering { it.title }
                     .also { builder -> selected?.let { builder.setSelectedValue(it, true) } }
                     .setItemChosenCallback { choice ->

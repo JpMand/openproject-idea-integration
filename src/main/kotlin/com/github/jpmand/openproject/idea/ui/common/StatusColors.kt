@@ -116,13 +116,19 @@ class StatusBadge(text: String = "", color: Color? = null) : JBLabel(text) {
 
 /**
  * List rows "■ title" with an optional color swatch (statuses in choosers and filter dropdowns), or another icon
- * such as a user's avatar.
+ * such as a user's avatar, and an optional [tooltip] (e.g. a type's description).
  */
-fun <T> swatchListRenderer(text: (T) -> String, color: (T) -> Color?, icon: (T) -> Icon? = { null }): ListCellRenderer<T> =
+fun <T> swatchListRenderer(
+    text: (T) -> String,
+    color: (T) -> Color?,
+    icon: (T) -> Icon? = { null },
+    tooltip: (T) -> String? = { null },
+): ListCellRenderer<T> =
     object : ColoredListCellRenderer<T>() {
         override fun customizeCellRenderer(list: JList<out T>, value: T?, index: Int, selected: Boolean, hasFocus: Boolean) {
             if (value == null) return
             this.icon = icon(value) ?: StatusColors.swatch(color(value))
             append(text(value))
+            toolTipText = tooltip(value)?.takeIf { it.isNotBlank() }
         }
     }

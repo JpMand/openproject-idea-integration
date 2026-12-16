@@ -157,6 +157,11 @@ class WorkPackageDetailController(private val project: Project, private val serv
     /** Types the work package can be changed to. */
     suspend fun allowedTypes(): List<HalLink> = allowedValues("type")
 
+    /** The descriptions of the types by id (OpenProject 18+; none when the server has none or the types do not load). */
+    suspend fun typeDescriptions(): Map<Long, String> = runCatchingUnlessCancelled {
+        connection().types().mapNotNull { type -> type.description?.takeIf { it.isNotBlank() }?.let { type.id to it } }.toMap()
+    }.getOrDefault(emptyMap())
+
     /**
      * The values [attribute] can be set to, from a fresh work package form: listed in the schema or, for
      * users, versions and the like, fetched from the collection the schema links.

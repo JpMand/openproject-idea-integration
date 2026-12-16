@@ -49,6 +49,8 @@ data class WorkPackageType(
     val position: Int = 0,
     val isDefault: Boolean = false,
     val isMilestone: Boolean = false,
+    /** What the type is for (OpenProject 18+). */
+    val description: String? = null,
     @SerialName("_links") val links: HalLinks = HalLinks.EMPTY,
 )
 

@@ -199,7 +199,7 @@ class FilterBar(
         val current = rows.getOrNull(index) ?: return
         if (!multi) {
             JBPopupFactory.getInstance().createPopupChooserBuilder(options)
-                .setRenderer(swatchListRenderer<ValueOption>({ it.title }, { it.color }))
+                .setRenderer(swatchListRenderer<ValueOption>({ it.title }, { it.color }, tooltip = { it.description }))
                 .setNamerForFiltering { it.title }
                 .setItemChosenCallback { update(index, current.copy(values = listOf(it.id)), rebuildRow = true) }
                 .createPopup()

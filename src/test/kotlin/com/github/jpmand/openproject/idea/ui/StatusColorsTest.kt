@@ -5,11 +5,15 @@ import com.github.jpmand.openproject.idea.api.OpenProjectApi
 import com.github.jpmand.openproject.idea.api.model.Priority
 import com.github.jpmand.openproject.idea.api.model.Status
 import com.github.jpmand.openproject.idea.api.model.WorkPackageType
+import com.github.jpmand.openproject.idea.api.hal.HalJson
 import com.github.jpmand.openproject.idea.ui.common.StatusColors
+import com.github.jpmand.openproject.idea.ui.common.swatchListRenderer
+import com.intellij.ui.components.JBList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.awt.Color
+import javax.swing.JComponent
 
 class StatusColorsTest {
 
@@ -59,5 +63,20 @@ class StatusColorsTest {
         assertEquals(Color(0x1A67A3), StatusColors.of(workPackage, "type", types))
         assertEquals(Color(0xF59F00), StatusColors.of(workPackage, "priority", priorities))
         assertNull(StatusColors.of(workPackage, "priority", types))
+    }
+
+    @Test
+    fun `type descriptions are read and shown as tooltips`() {
+        val type = HalJson.read.decodeFromString<WorkPackageType>(
+            """{"_type":"Type","id":1,"name":"Bug","description":"Something that does not work","_links":{}}""",
+        )
+        assertEquals("Something that does not work", type.description)
+        assertNull(HalJson.read.decodeFromString<WorkPackageType>("""{"_type":"Type","id":2,"name":"Task","_links":{}}""").description)
+
+        val renderer = swatchListRenderer<WorkPackageType>({ it.name }, { null }, tooltip = { it.description })
+        val component = renderer.getListCellRendererComponent(JBList<WorkPackageType>(), type, 0, false, false) as JComponent
+        assertEquals("Something that does not work", component.toolTipText)
+        val plain = renderer.getListCellRendererComponent(JBList<WorkPackageType>(), type.copy(description = " "), 0, false, false) as JComponent
+        assertNull(plain.toolTipText)
     }
 }

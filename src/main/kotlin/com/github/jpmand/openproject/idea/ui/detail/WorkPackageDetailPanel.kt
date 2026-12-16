@@ -418,8 +418,13 @@ class WorkPackageDetailPanel(
         chooseOnce {
             val types = controller.allowedTypes()
             val colors = controller.details.value?.typeColors.orEmpty()
+            val descriptions = controller.typeDescriptions()
             withContext(Dispatchers.EDT) {
-                choose(anchor, types, color = { it.id?.toLongOrNull()?.let(colors::get) }) { type ->
+                choose(
+                    anchor, types,
+                    color = { it.id?.toLongOrNull()?.let(colors::get) },
+                    tooltip = { it.id?.toLongOrNull()?.let(descriptions::get) },
+                ) { type ->
                     perform { controller.update { it.link("type", type.href) } }
                 }
             }
@@ -509,10 +514,11 @@ class WorkPackageDetailPanel(
         options: List<HalLink>,
         color: (HalLink) -> Color? = { null },
         icon: (HalLink) -> Icon? = { null },
+        tooltip: (HalLink) -> String? = { null },
         onChosen: (HalLink) -> Unit,
     ) {
         val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(options)
-            .setRenderer(swatchListRenderer<HalLink>({ it.title ?: it.href.orEmpty() }, color, icon))
+            .setRenderer(swatchListRenderer<HalLink>({ it.title ?: it.href.orEmpty() }, color, icon, tooltip))
             .setNamerForFiltering { it.title.orEmpty() }
             .setItemChosenCallback(onChosen)
             .createPopup()
