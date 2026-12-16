@@ -115,6 +115,26 @@ class WorkPackageCellsTest {
     }
 
     @Test
+    fun `work package macros become links showing the id`() {
+        val base = "https://example.com/op"
+        // ##12 and ###42 as OpenProject renders them for the web client
+        val html = """<p>See <opce-macro-wp-quickinfo data-id="12" data-display-id="12" data-detailed="false"></opce-macro-wp-quickinfo> and """ +
+            """<opce-macro-wp-quickinfo data-id="42" data-display-id="PROJ-7" data-detailed="true"></opce-macro-wp-quickinfo>.</p>"""
+        assertEquals(
+            """<p>See <a href="https://example.com/op/work_packages/12" class="issue work_package">#12</a> and """ +
+                """<a href="https://example.com/op/work_packages/42" class="issue work_package">PROJ-7</a>.</p>""",
+            HtmlView.workPackageMacrosAsLinks(html, base),
+        )
+        // older servers only send the id
+        assertEquals(
+            """<a href="https://example.com/op/work_packages/5" class="issue work_package">#5</a>""",
+            HtmlView.workPackageMacrosAsLinks("""<opce-macro-wp-quickinfo data-id="5"/>""", base),
+        )
+        assertEquals(12L, HtmlView.workPackageId("https://example.com/op/work_packages/12", base))
+        assertEquals("<p>plain</p>", HtmlView.workPackageMacrosAsLinks("<p>plain</p>", base))
+    }
+
+    @Test
     fun `links to attachments of the same server are recognized`() {
         // activity: "File notes.txt added as attachment"
         assertEquals(6L, HtmlView.attachmentId("http://localhost:8080/api/v3/attachments/6/content", "http://localhost:8080"))
