@@ -62,6 +62,14 @@ data class Priority(
     @SerialName("_links") val links: HalLinks = HalLinks.EMPTY,
 )
 
+/** A label of work packages (OpenProject 18); labels are shared by all projects. */
+@Serializable
+data class Label(
+    val id: Long,
+    val name: String = "",
+    @SerialName("_links") val links: HalLinks = HalLinks.EMPTY,
+)
+
 @Serializable
 data class Project(
     val id: Long,

@@ -181,7 +181,7 @@ class WorkPackageListPanel(
     }
     private val quickFilters = QuickFilterDef.ALL.map { def ->
         QuickFilterLink(def, cs, ::loadResourceOptions) { filter -> viewState.update { ListQueries.withQuickFilter(it, def.name, filter) } }
-            .apply { if (def == QuickFilterDef.CATEGORY) isVisible = false }
+            .apply { if (def == QuickFilterDef.CATEGORY || def == QuickFilterDef.LABELS) isVisible = false }
     }
     private val viewsCombo = ComboBox(DefaultComboBoxModel(arrayOf(defaultView()))).apply {
         toolTipText = OpenProjectBundle.message("list.views.tooltip")
@@ -355,7 +355,7 @@ class WorkPackageListPanel(
                 val typesChanged = types != schemaTypes
                 schemaTypes = types
                 if (metadataChanged) {
-                    showStatusCategories()
+                    showServerQuickFilters()
                     filterBar.refreshMetadata()
                     rebuildColumns(viewState.value)
                 } else if (typesChanged) {
@@ -411,14 +411,22 @@ class WorkPackageListPanel(
         quickFilters.forEach(QuickFilterLink::loadTitles)
     }
 
-    /** Status category and status dropdowns where the server has status categories (OpenProject 18), else only status. */
-    private fun showStatusCategories() {
+    /**
+     * The dropdowns that depend on the server (OpenProject 18): status category next to status where the server has
+     * status categories, else only status; labels where the server has labels.
+     */
+    private fun showServerQuickFilters() {
         val categories = QuickFilterDef.hasStatusCategories(metadata)
+        val labels = QuickFilterDef.labelsFilter(metadata)
         quickFilters.forEach { link ->
-            when (link.def) {
-                QuickFilterDef.CATEGORY -> link.isVisible = categories
-                QuickFilterDef.STATUS, QuickFilterDef.STATUS_VALUES ->
+            when {
+                link.def == QuickFilterDef.CATEGORY -> link.isVisible = categories
+                link.def == QuickFilterDef.STATUS || link.def == QuickFilterDef.STATUS_VALUES ->
                     link.def = if (categories) QuickFilterDef.STATUS_VALUES else QuickFilterDef.STATUS
+                link.def.name in QuickFilterDef.LABEL_FILTER_NAMES -> {
+                    if (labels != null) link.def = labels
+                    link.isVisible = labels != null
+                }
             }
         }
     }
@@ -438,6 +446,7 @@ class WorkPackageListPanel(
             "Type" -> connection.types().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color)) }
             "Priority" -> connection.priorities().map { ValueOption(it.id.toString(), it.name, StatusColors.parse(it.color)) }
             "Project" -> connection.projects().map { named(it.id, it.name) }
+            "Label" -> connection.labels().map { named(it.id, it.name) }
             "Version" -> connection.cached("versions") { connection.api.versions() }.map { named(it.id, it.name) }
             "User", "Principal", "Group", "PlaceholderUser" ->
                 listOf(ValueOption("me", OpenProjectBundle.message("filter.me"))) +
@@ -801,7 +810,7 @@ class WorkPackageListPanel(
         previousLink.isVisible = false
         nextLink.isVisible = false
         queryError.isVisible = false
-        showStatusCategories()
+        showServerQuickFilters()
         filterBar.refreshMetadata()
         showActive()
         showStatus { status.loading() }
@@ -953,6 +962,6 @@ class WorkPackageListPanel(
     }
 
     private companion object {
-        val QUICK_FILTER_NAMES = QuickFilterDef.ALL.map { it.name }.toSet()
+        val QUICK_FILTER_NAMES = QuickFilterDef.ALL.map { it.name }.toSet() + QuickFilterDef.LABEL_FILTER_NAMES
     }
 }

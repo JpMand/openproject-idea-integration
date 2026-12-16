@@ -2,11 +2,13 @@ package com.github.jpmand.openproject.idea.ui.list
 
 import com.github.jpmand.openproject.idea.OpenProjectBundle
 import com.github.jpmand.openproject.idea.api.model.WorkPackage
+import com.github.jpmand.openproject.idea.ui.common.LabelBadges
 import com.github.jpmand.openproject.idea.ui.common.StatusColors
 import com.intellij.icons.AllIcons
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import java.awt.Color
 import java.awt.Component
 import java.awt.Font
@@ -46,6 +48,8 @@ class WorkPackageCellRenderer(
     private var badge: Color? = null
     /** Background painted instead of the table's (unselected cells only). */
     private var cellBackground: Color? = null
+    /** Labels of the cell being painted (the labels column), drawn as badges instead of the text. */
+    private var labels: List<String> = emptyList()
     /** Left edge painted on a selected cell. */
     private var edge: Color? = null
     private var selected = false
@@ -68,16 +72,19 @@ class WorkPackageCellRenderer(
         progress = if (item != null && columnId != null && WorkPackageCells.isPercentage(columnId)) WorkPackageCells.percentage(item, columnId) ?: 0 else null
         val overtime = item != null && columnId == WorkPackageCells.SPENT_TIME && WorkPackageCells.isOvertime(item)
         badge = if (item != null && columnId != null) cellColor(item, columnId) else null
+        labels = if (item != null && columnId == LABELS) LabelBadges.names(item) else emptyList()
+        if (labels.isNotEmpty()) text = ""
         // Room for the badge's padding left of the text.
         border = JBUI.Borders.empty(0, if (badge != null) BADGE_INSET + BADGE_PADDING else 6)
         cellBackground = if (overtime && !selected) OVERTIME else null
         edge = if (overtime && selected) OVERTIME_EDGE else null
         badge?.let { foreground = StatusColors.textOn(it) }
         horizontalAlignment = if (progress != null) SwingConstants.CENTER else SwingConstants.LEADING
-        toolTipText = if (overtime && item != null) {
-            OpenProjectBundle.message("list.overtime.tooltip", WorkPackageCells.text(item, WorkPackageCells.SPENT_TIME), WorkPackageCells.text(item, WorkPackageCells.WORK))
-        } else {
-            null
+        toolTipText = when {
+            overtime && item != null ->
+                OpenProjectBundle.message("list.overtime.tooltip", WorkPackageCells.text(item, WorkPackageCells.SPENT_TIME), WorkPackageCells.text(item, WorkPackageCells.WORK))
+            labels.isNotEmpty() -> labels.joinToString(", ")
+            else -> null
         }
         return this
     }
@@ -88,6 +95,13 @@ class WorkPackageCellRenderer(
      * this does not rely on the renderer being transparent.
      */
     override fun paintComponent(g: Graphics) {
+        if (labels.isNotEmpty()) {
+            g.color = background
+            g.fillRect(0, 0, width, height)
+            val left = JBUI.scale(BADGE_INSET)
+            LabelBadges.paint(g, labels, left, height, width - 2 * left, getFontMetrics(font), UIUtil.getContextHelpForeground())
+            return
+        }
         if (progress == null && cellBackground == null && edge == null && badge == null) {
             super.paintComponent(g)
             return
@@ -148,6 +162,9 @@ class WorkPackageCellRenderer(
 
         /** Left edge of that cell on a selected row. */
         val OVERTIME_EDGE: Color = JBColor(Color(0xE55765), Color(0xDB5C5C))
+
+        /** The labels column (OpenProject 18). */
+        const val LABELS = "labels"
 
         /** Space between the cell's left edge and a badge, and between the badge's edge and its text (unscaled). */
         private const val BADGE_INSET = 4

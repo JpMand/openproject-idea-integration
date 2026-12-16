@@ -50,7 +50,7 @@ enum class EditorKind {
 object PropertyEditing {
 
     /** Shown in the page header or edited elsewhere, never in the properties section. */
-    private val HEADER = setOf("id", "subject", "description", "lockVersion", "attachments", "type", "status", "author", "updatedAt")
+    private val HEADER = setOf("id", "subject", "description", "lockVersion", "attachments", "type", "status", "author", "updatedAt", "labels")
 
     /** Without attribute groups from the server: the attributes shown, as before groups were supported. */
     private val FALLBACK = listOf(

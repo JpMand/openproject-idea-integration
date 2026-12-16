@@ -8,6 +8,7 @@ import com.github.jpmand.openproject.idea.api.model.Attachment
 import com.github.jpmand.openproject.idea.api.model.Configuration
 import com.github.jpmand.openproject.idea.api.model.FilterInstanceSchema
 import com.github.jpmand.openproject.idea.api.model.Form
+import com.github.jpmand.openproject.idea.api.model.Label
 import com.github.jpmand.openproject.idea.api.model.Principal
 import com.github.jpmand.openproject.idea.api.model.Priority
 import com.github.jpmand.openproject.idea.api.model.Project
@@ -142,6 +143,10 @@ class OpenProjectApi(private val http: HttpClient, baseUrl: String) : AutoClosea
             parameter("pageSize", pageSize)
             if (filters.isNotEmpty()) parameter("filters", Filters.toJson(filters))
         }.elements
+
+    /** All labels (OpenProject 18; earlier versions answer 404). */
+    suspend fun labels(pageSize: Int = 1000): List<Label> =
+        get<HalCollection<Label>>(apiUrl("labels")) { parameter("pageSize", pageSize) }.elements
 
     suspend fun versions(): List<Version> = get<HalCollection<Version>>(apiUrl("versions")).elements
 

@@ -32,6 +32,13 @@ class WorkPackagePatch(private val lockVersion: Int?) {
         links[name] = JsonArray(hrefs.map { href -> buildJsonObject { put("href", href) } })
     }
 
+    /** Sets the labels: existing ones by href, new ones by name (OpenProject creates them). */
+    fun labels(hrefs: List<String>, newNames: List<String> = emptyList()) = apply {
+        links["labels"] = JsonArray(
+            hrefs.map { href -> buildJsonObject { put("href", href) } } + newNames.map { name -> buildJsonObject { put("title", name) } },
+        )
+    }
+
     val isEmpty: Boolean get() = properties.isEmpty() && links.isEmpty()
 
     fun build(): JsonObject = buildJsonObject {

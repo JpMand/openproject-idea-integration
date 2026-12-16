@@ -141,6 +141,8 @@ class WorkPackageDetailPanel(
         isVisible = false
     }
 
+    private val labelsRow = LabelsRow(::addLabel, ::removeLabel)
+
     // description
     private val descriptionView = html()
     private val descriptionEditLink = ActionLink(OpenProjectBundle.message("detail.description.edit")) { editDescription() }
@@ -246,6 +248,7 @@ class WorkPackageDetailPanel(
         val updated = WorkPackageCells.text(workPackage, "updatedAt").takeIf(String::isNotBlank)
         updatedLabel.text = updated?.let { OpenProjectBundle.message("detail.updated.on", it) }
         updatedLabel.isVisible = updated != null
+        labelsRow.show(workPackage.links.visible(LABELS), editable = details.isWritable(LABELS))
         if (!editingDescription) showDescription(workPackage)
         descriptionEditLink.isVisible = details.canEdit && !editingDescription
         activityPanel.show(details.activities, details.userNames, details.canComment, internalCommentsAvailable)
@@ -267,6 +270,7 @@ class WorkPackageDetailPanel(
             add(subjectRow.apply { border = JBUI.Borders.emptyTop(4) })
             // Separate labels, so that a narrow page wraps between them.
             add(row(statusBadge, createdLabel, updatedLabel).apply { border = JBUI.Borders.emptyTop(4) })
+            add(labelsRow.apply { border = JBUI.Borders.emptyTop(6) })
             add(row(JBLabel(OpenProjectBundle.message("detail.description")).apply { font = JBFont.h4().asBold() }, descriptionEditLink).apply {
                 border = JBUI.Borders.emptyTop(14)
             })
@@ -465,6 +469,31 @@ class WorkPackageDetailPanel(
                 }
             }
         }
+    }
+
+    /** Offers the labels the work package does not have yet, or creates a new one. */
+    private fun addLabel(anchor: JComponent) {
+        chooseOnce {
+            val labels = controller.allowedOptions(LABELS)
+            withContext(Dispatchers.EDT) {
+                val assigned = controller.details.value?.workPackage?.links?.list(LABELS).orEmpty().mapNotNull { it.href }
+                LabelChooser.show(anchor, labels, assigned.toSet()) { choice ->
+                    perform {
+                        controller.update { patch ->
+                            when (choice) {
+                                is LabelChoice.Existing -> patch.labels(assigned + listOfNotNull(choice.label.href))
+                                is LabelChoice.New -> patch.labels(assigned, listOf(choice.name))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun removeLabel(label: HalLink) {
+        val assigned = controller.details.value?.workPackage?.links?.list(LABELS).orEmpty().mapNotNull { it.href }
+        perform { controller.update { it.labels(assigned - listOfNotNull(label.href).toSet()) } }
     }
 
     private fun saveProperty(attribute: String, value: JsonElement, done: (Boolean) -> Unit) {
@@ -720,6 +749,9 @@ class WorkPackageDetailPanel(
     }
 
     @TestOnly
+    internal fun labelTexts(): List<String> = labelsRow.labelTexts()
+
+    @TestOnly
     internal fun details(): WorkPackageDetails? = controller.details.value
 
     @TestOnly
@@ -729,3 +761,6 @@ class WorkPackageDetailPanel(
         cs.cancel()
     }
 }
+
+/** The labels attribute of work packages (OpenProject 18). */
+private const val LABELS = "labels"

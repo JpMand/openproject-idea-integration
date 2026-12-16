@@ -178,4 +178,20 @@ class WorkPackageCellRendererTest : BasePlatformTestCase() {
         val plain = WorkPackageCellRenderer({ _, _ -> item }, { _, _ -> "subject" }, { false }, ::colorOf) { _, column -> avatar.takeIf { column == "assignee" } }
         assertNull(paint(item, columnId = "subject", renderer = plain).second.icon)
     }
+
+    fun testLabelsAreBadgesWithAllNamesInTheTooltip() {
+        val json = Fixtures.json("work_package.json")
+        val links = json["_links"] as JsonObject
+        val item = OpenProjectApi.decodeWorkPackage(JsonObject(json + mapOf("_links" to JsonObject(links + mapOf(
+            "labels" to kotlinx.serialization.json.Json.parseToJsonElement(
+                """[{"href":"/api/v3/labels/1","title":"backend"},{"href":"/api/v3/labels/2","title":"needs review"}]""",
+            ),
+        )))))
+        val (image, label) = paint(item, "labels")
+        assertEquals("", label.text)
+        assertEquals("backend, needs review", label.toolTipText)
+        // the badge color is painted near the left edge
+        val badge = com.github.jpmand.openproject.idea.ui.common.LabelBadges.BACKGROUND
+        assertTrue((4..20).any { x -> Color(image.getRGB(x, 10)) == Color(badge.rgb) })
+    }
 }

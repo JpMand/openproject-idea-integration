@@ -7,6 +7,12 @@ import com.github.jpmand.openproject.idea.core.runCatchingUnlessCancelled
 import com.github.jpmand.openproject.idea.ui.common.swatchListRenderer
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.ui.popup.JBPopupListener
+import com.intellij.openapi.ui.popup.LightweightWindowEvent
+import com.intellij.ui.CheckBoxList
+import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.SearchTextField
+import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
@@ -17,7 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.BorderLayout
 import java.awt.FlowLayout
+import javax.swing.event.DocumentEvent
 import javax.swing.JPanel
 
 /** One entry of a quick filter dropdown; a null [filter] removes the filter ("Any"). [color]: e.g. a status color. */
@@ -36,6 +44,8 @@ data class QuickFilterDef(
      * status); each one shows "Any" for the filters of the other.
      */
     val owns: (FilterSpec) -> Boolean = { true },
+    /** Several values can be chosen (checkboxes, applied when the dropdown closes) instead of one. */
+    val multiple: Boolean = false,
 ) {
     /** The choice matching [filters] (the filters named [name]), or null when they are something else (custom). */
     fun selected(filters: List<FilterSpec>): QuickChoice? = when {
@@ -94,8 +104,18 @@ data class QuickFilterDef(
             "User",
         )
 
+        /** Labels (OpenProject 18), several at a time; the filter's name is the server's (see [labelsFilter]). */
+        val LABELS = QuickFilterDef("label", message("quick.labels"), listOf(QuickChoice(message("quick.any"), null)), "Label", multiple = true)
+
         /** In the order shown; [CATEGORY] is hidden and [STATUS] used instead where the server has no status categories. */
-        val ALL = listOf(PROJECT, TYPE, CATEGORY, STATUS, PRIORITY, ASSIGNEE)
+        val ALL = listOf(PROJECT, TYPE, CATEGORY, STATUS, PRIORITY, ASSIGNEE, LABELS)
+
+        /** Names the server may give the labels filter (its key is `label_id`). */
+        val LABEL_FILTER_NAMES = setOf("label", "labels")
+
+        /** The labels dropdown for the server's labels filter, or null where the server has no labels. */
+        fun labelsFilter(metadata: ListMetadata): QuickFilterDef? =
+            metadata.filters.firstOrNull { it.id in LABEL_FILTER_NAMES }?.let { LABELS.copy(name = it.id) }
 
         /** Whether the server knows status categories: its status filter offers their operators. */
         fun hasStatusCategories(metadata: ListMetadata): Boolean =
@@ -174,6 +194,61 @@ class QuickFilterLink(
         link.toolTipText = "${def.label} ${link.text}"
     }
 
+    /** Checkboxes with a search field; the chosen values are applied when the popup closes ("is any of"). */
+    private fun chooseMany() {
+        val def = def
+        val elementType = def.elementType ?: return
+        choosing = cs.launch {
+            val loaded = runCatchingUnlessCancelled { loadOptions(elementType) }.getOrNull().orEmpty()
+            withContext(Dispatchers.EDT) {
+                options = loaded
+                val initial = current.singleOrNull()?.takeIf { it.operator == "=" }?.values.orEmpty().toSet()
+                val chosen = initial.toMutableSet()
+                val list = CheckBoxList<ValueOption>()
+                list.setCheckBoxListListener { index, value ->
+                    val option = list.getItemAt(index) ?: return@setCheckBoxListListener
+                    if (value) chosen += option.id else chosen -= option.id
+                }
+                val search = SearchTextField(false)
+                fun fill() {
+                    list.clear()
+                    loaded.filter { it.title.contains(search.text.trim(), ignoreCase = true) }
+                        .forEach { list.addItem(it, it.title, it.id in chosen) }
+                }
+                search.addDocumentListener(object : DocumentAdapter() {
+                    override fun textChanged(e: DocumentEvent) = fill()
+                })
+                fill()
+                val clear = ActionLink(OpenProjectBundle.message("quick.clear")) {
+                    chosen.clear()
+                    fill()
+                }
+                val panel = JPanel(BorderLayout()).apply {
+                    border = JBUI.Borders.empty(4)
+                    add(search, BorderLayout.NORTH)
+                    add(JBScrollPane(list).apply { preferredSize = JBUI.size(240, 200) }, BorderLayout.CENTER)
+                    add(JPanel(FlowLayout(FlowLayout.LEFT)).apply { isOpaque = false; add(clear) }, BorderLayout.SOUTH)
+                }
+                val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(panel, search.textEditor)
+                    .setRequestFocus(true)
+                    .setCancelOnClickOutside(true)
+                    .createPopup()
+                popup.addListener(object : JBPopupListener {
+                    override fun onClosed(event: LightweightWindowEvent) {
+                        if (chosen == initial) return
+                        // Keep the order of the server's values.
+                        val ids = loaded.map { it.id }.filter { it in chosen } + chosen.filter { id -> loaded.none { it.id == id } }
+                        val filter = if (ids.isEmpty()) null else FilterSpec(def.name, "=", ids)
+                        current = listOfNotNull(filter)
+                        render()
+                        onChange(filter)
+                    }
+                })
+                popup.showUnderneathOf(link)
+            }
+        }
+    }
+
     private fun describe(filters: List<FilterSpec>): String = filters.joinToString("; ") { filter ->
         val values = filter.values.joinToString(", ") { value ->
             options?.firstOrNull { it.id == value }?.title ?: if (value == "me") OpenProjectBundle.message("filter.me") else "#$value"
@@ -184,6 +259,7 @@ class QuickFilterLink(
 
     private fun choose() {
         if (choosing?.isActive == true) return
+        if (def.multiple) return chooseMany()
         val def = def
         choosing = cs.launch {
             val loaded = if (def.elementType == null) emptyList() else try {

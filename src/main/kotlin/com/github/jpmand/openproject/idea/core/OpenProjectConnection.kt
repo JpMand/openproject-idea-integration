@@ -3,6 +3,7 @@ package com.github.jpmand.openproject.idea.core
 import com.github.jpmand.openproject.idea.api.OpenProjectApi
 import com.github.jpmand.openproject.idea.api.model.Configuration
 import com.github.jpmand.openproject.idea.api.model.FilterInstanceSchema
+import com.github.jpmand.openproject.idea.api.model.Label
 import com.github.jpmand.openproject.idea.api.model.Principal
 import com.github.jpmand.openproject.idea.api.model.Priority
 import com.github.jpmand.openproject.idea.api.model.Project
@@ -41,6 +42,8 @@ class OpenProjectConnection(val api: OpenProjectApi) : AutoCloseable {
     suspend fun priorities(): List<Priority> = cached("priorities") { api.priorities() }
 
     suspend fun projects(): List<Project> = cached("projects") { api.projects() }
+
+    suspend fun labels(): List<Label> = cached("labels", 2.minutes) { api.labels() }
 
     suspend fun filterSchemas(projectId: Long?): List<FilterInstanceSchema> =
         cached("filterSchemas:$projectId", 60.minutes) { api.filterInstanceSchemas(projectId) }
