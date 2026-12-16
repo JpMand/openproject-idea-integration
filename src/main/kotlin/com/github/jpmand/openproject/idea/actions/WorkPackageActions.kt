@@ -33,7 +33,7 @@ import java.awt.datatransfer.StringSelection
 import javax.swing.JComponent
 
 internal fun notifyError(project: Project, message: String, cause: Throwable? = null) {
-    val notification = NotificationGroupManager.getInstance().getNotificationGroup("OpenProject")
+    val notification = NotificationGroupManager.getInstance().getNotificationGroup("com.github.jpmand.openproject.idea")
         .createNotification(message, NotificationType.ERROR)
     if (cause != null && needsServerSettings(cause)) {
         notification.addAction(NotificationAction.createSimpleExpiring(OpenProjectBundle.message("error.configure.server")) {

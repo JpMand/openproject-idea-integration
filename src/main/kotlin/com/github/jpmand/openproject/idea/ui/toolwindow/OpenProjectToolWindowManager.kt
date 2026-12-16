@@ -295,7 +295,7 @@ class OpenProjectToolWindowManager(private val project: Project) : PersistentSta
     internal fun selectedPanel(): JComponent? = (toolWindow()?.contentManager?.selectedContent?.component as? LazyTab)?.realize()
 
     companion object {
-        const val TOOL_WINDOW_ID = "OpenProject"
+        const val TOOL_WINDOW_ID = "com.github.jpmand.openproject.idea"
         const val LIST = "list"
         const val WORK_PACKAGE = "workPackage"
         private const val TITLE_LENGTH = 40
