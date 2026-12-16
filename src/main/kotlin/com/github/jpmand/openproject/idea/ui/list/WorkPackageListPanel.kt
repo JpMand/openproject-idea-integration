@@ -181,6 +181,7 @@ class WorkPackageListPanel(
     }
     private val quickFilters = QuickFilterDef.ALL.map { def ->
         QuickFilterLink(def, cs, ::loadResourceOptions) { filter -> viewState.update { ListQueries.withQuickFilter(it, def.name, filter) } }
+            .apply { if (def == QuickFilterDef.CATEGORY) isVisible = false }
     }
     private val viewsCombo = ComboBox(DefaultComboBoxModel(arrayOf(defaultView()))).apply {
         toolTipText = OpenProjectBundle.message("list.views.tooltip")
@@ -354,6 +355,7 @@ class WorkPackageListPanel(
                 val typesChanged = types != schemaTypes
                 schemaTypes = types
                 if (metadataChanged) {
+                    showStatusCategories()
                     filterBar.refreshMetadata()
                     rebuildColumns(viewState.value)
                 } else if (typesChanged) {
@@ -407,6 +409,18 @@ class WorkPackageListPanel(
         if (page.elements.isEmpty()) showStatus { status.empty(OpenProjectBundle.message("list.empty")) } else showTable()
         // The server answers: filter values shown as ids so far get their titles.
         quickFilters.forEach(QuickFilterLink::loadTitles)
+    }
+
+    /** Status category and status dropdowns where the server has status categories (OpenProject 18), else only status. */
+    private fun showStatusCategories() {
+        val categories = QuickFilterDef.hasStatusCategories(metadata)
+        quickFilters.forEach { link ->
+            when (link.def) {
+                QuickFilterDef.CATEGORY -> link.isVisible = categories
+                QuickFilterDef.STATUS, QuickFilterDef.STATUS_VALUES ->
+                    link.def = if (categories) QuickFilterDef.STATUS_VALUES else QuickFilterDef.STATUS
+            }
+        }
     }
 
     private suspend fun loadResourceOptions(elementType: String): List<ValueOption> =
@@ -787,6 +801,7 @@ class WorkPackageListPanel(
         previousLink.isVisible = false
         nextLink.isVisible = false
         queryError.isVisible = false
+        showStatusCategories()
         filterBar.refreshMetadata()
         showActive()
         showStatus { status.loading() }
@@ -925,7 +940,7 @@ class WorkPackageListPanel(
         (0 until table.columnCount).associate { columnIds[table.columnModel.getColumn(it).modelIndex] to table.columnModel.getColumn(it).minWidth }
 
     @TestOnly
-    internal fun quickFilterTexts(): List<String> = quickFilters.map { it.text() }
+    internal fun quickFilterTexts(): List<String> = quickFilters.filter { it.isVisible }.map { it.text() }
 
     @TestOnly
     internal fun select(workPackageId: Long) {

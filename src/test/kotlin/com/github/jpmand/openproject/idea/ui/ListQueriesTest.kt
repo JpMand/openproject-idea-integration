@@ -6,6 +6,8 @@ import com.github.jpmand.openproject.idea.api.SortSpec
 import com.github.jpmand.openproject.idea.api.hal.HalLink
 import com.github.jpmand.openproject.idea.api.hal.HalLinks
 import com.github.jpmand.openproject.idea.api.model.Query
+import com.github.jpmand.openproject.idea.ui.list.FilterMeta
+import com.github.jpmand.openproject.idea.ui.list.ListMetadata
 import com.github.jpmand.openproject.idea.ui.list.ListQueries
 import com.github.jpmand.openproject.idea.ui.list.ListViewState
 import com.github.jpmand.openproject.idea.ui.list.QuickFilterDef
@@ -122,6 +124,34 @@ class ListQueriesTest {
         assertEquals("Any", QuickFilterDef.TYPE.selected(emptyList())?.title)
         assertEquals(null, QuickFilterDef.TYPE.selected(listOf(bug)))
         assertEquals("Unassigned", QuickFilterDef.ASSIGNEE.selected(listOf(FilterSpec("assignee", "!*")))?.title)
+    }
+
+    @Test
+    fun `status category and status dropdowns share the status filter`() {
+        val inProgress = FilterSpec("status", "in_progress")
+        val new = FilterSpec("status", "=", listOf("1"))
+        fun shown(def: QuickFilterDef, filters: List<FilterSpec>) = def.selected(filters.filter(def.owns))?.title
+
+        assertEquals("Open", shown(QuickFilterDef.CATEGORY, listOf(Filters.openStatus())))
+        assertEquals("Any", shown(QuickFilterDef.STATUS_VALUES, listOf(Filters.openStatus())))
+        assertEquals("In progress", shown(QuickFilterDef.CATEGORY, listOf(inProgress)))
+        assertEquals("Closed", shown(QuickFilterDef.CATEGORY, listOf(Filters.closedStatus())))
+        assertEquals("Any", shown(QuickFilterDef.CATEGORY, listOf(new)))
+        assertEquals(null, shown(QuickFilterDef.STATUS_VALUES, listOf(new)))
+
+        val state = ListQueries.withQuickFilter(ListViewState.defaults(7), "status", inProgress)
+        assertEquals(listOf(Filters.project(7), inProgress), state.filters)
+        assertEquals(listOf(Filters.project(7), new), ListQueries.withQuickFilter(state, "status", new).filters)
+    }
+
+    @Test
+    fun `status categories are offered only where the status filter has their operators`() {
+        fun metadata(vararg operators: String) = ListMetadata(
+            emptyMap(), listOf(FilterMeta("status", "Status", operators.associateWith { null })),
+        )
+        assertTrue(QuickFilterDef.hasStatusCategories(metadata("o", "to_do", "in_progress", "c", "=")))
+        assertFalse(QuickFilterDef.hasStatusCategories(metadata("o", "c", "=")))
+        assertFalse(QuickFilterDef.hasStatusCategories(ListMetadata.FALLBACK))
     }
 
     private fun query(id: Long, name: String, project: Long?, starred: Boolean = false, hidden: Boolean = false) = Query(

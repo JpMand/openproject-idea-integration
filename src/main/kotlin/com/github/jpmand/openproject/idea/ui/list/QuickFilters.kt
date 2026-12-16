@@ -29,8 +29,13 @@ data class QuickFilterDef(
     val label: String,
     /** Choices offered before the server's values. The first one is shown when the filter is not set. */
     val specials: List<QuickChoice>,
-    /** Resource type of the values (`Status`, `User`, ...), loaded from the server. */
-    val elementType: String,
+    /** Resource type of the values (`Status`, `User`, ...), loaded from the server; null when only [specials] are offered. */
+    val elementType: String?,
+    /**
+     * Whether a filter named [name] is shown by this dropdown. Two dropdowns can set the same filter (status category and
+     * status); each one shows "Any" for the filters of the other.
+     */
+    val owns: (FilterSpec) -> Boolean = { true },
 ) {
     /** The choice matching [filters] (the filters named [name]), or null when they are something else (custom). */
     fun selected(filters: List<FilterSpec>): QuickChoice? = when {
@@ -46,6 +51,29 @@ data class QuickFilterDef(
 
         val PROJECT = QuickFilterDef("project", message("quick.project"), listOf(QuickChoice(message("quick.project.all"), null)), "Project")
         val TYPE = QuickFilterDef("type", message("quick.type"), listOf(QuickChoice(message("quick.any"), null)), "Type")
+        /** Status operators of the categories (OpenProject 18): every status is to do, in progress or closed. */
+        val CATEGORY_OPERATORS = setOf("o", "to_do", "in_progress", "c")
+
+        val CATEGORY = QuickFilterDef(
+            "status", message("quick.category"),
+            listOf(
+                QuickChoice(message("quick.any"), null),
+                QuickChoice(message("list.status.open"), Filters.openStatus()),
+                QuickChoice(message("status.category.to_do"), FilterSpec("status", "to_do")),
+                QuickChoice(message("status.category.in_progress"), FilterSpec("status", "in_progress")),
+                QuickChoice(message("list.status.closed"), Filters.closedStatus()),
+            ),
+            null,
+            owns = { it.operator in CATEGORY_OPERATORS },
+        )
+
+        /** The status dropdown next to [CATEGORY]: open and closed are categories there, so only single statuses are offered. */
+        val STATUS_VALUES = QuickFilterDef(
+            "status", message("quick.status"), listOf(QuickChoice(message("quick.any"), null)), "Status",
+            owns = { it.operator !in CATEGORY_OPERATORS },
+        )
+
+        /** The status dropdown of servers without status categories (before OpenProject 18). */
         val STATUS = QuickFilterDef(
             "status", message("quick.status"),
             listOf(
@@ -66,19 +94,36 @@ data class QuickFilterDef(
             "User",
         )
 
-        val ALL = listOf(PROJECT, TYPE, STATUS, PRIORITY, ASSIGNEE)
+        /** In the order shown; [CATEGORY] is hidden and [STATUS] used instead where the server has no status categories. */
+        val ALL = listOf(PROJECT, TYPE, CATEGORY, STATUS, PRIORITY, ASSIGNEE)
+
+        /** Whether the server knows status categories: its status filter offers their operators. */
+        fun hasStatusCategories(metadata: ListMetadata): Boolean =
+            metadata.filter("status")?.operators?.keys?.containsAll(listOf("to_do", "in_progress")) == true
     }
 }
 
 /** "Type: Bug ▾": shows the current value of a quick filter and lets the user pick another one. */
 class QuickFilterLink(
-    private val def: QuickFilterDef,
+    initialDef: QuickFilterDef,
     private val cs: CoroutineScope,
     private val loadOptions: suspend (elementType: String) -> List<ValueOption>,
     private val onChange: (FilterSpec?) -> Unit,
 ) : JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)) {
 
+    /** What the dropdown offers; can change with the server (see [QuickFilterDef.STATUS_VALUES]). */
+    var def: QuickFilterDef = initialDef
+        set(value) {
+            if (field == value) return
+            field = value
+            label.text = value.label
+            current = all.filter { it.name == value.name && value.owns(it) }
+            render()
+        }
+
+    private val label = JBLabel(initialDef.label)
     private val link = ActionLink("") { choose() }.apply { setDropDownLinkIcon() }
+    private var all: List<FilterSpec> = emptyList()
     private var current: List<FilterSpec> = emptyList()
     private var options: List<ValueOption>? = null
 
@@ -88,7 +133,7 @@ class QuickFilterLink(
 
     init {
         isOpaque = false
-        add(JBLabel(def.label).apply {
+        add(label.apply {
             foreground = UIUtil.getContextHelpForeground()
             border = JBUI.Borders.emptyRight(4)
         })
@@ -98,7 +143,8 @@ class QuickFilterLink(
 
     /** Shows the filters named after this quick filter. */
     fun show(filters: List<FilterSpec>) {
-        val own = filters.filter { it.name == def.name }
+        all = filters
+        val own = filters.filter { it.name == def.name && def.owns(it) }
         if (own == current && link.text.isNotEmpty()) return
         current = own
         render()
@@ -110,9 +156,10 @@ class QuickFilterLink(
      * come once the server answers when it could not be asked before (unreachable, no API token yet).
      */
     fun loadTitles() {
+        val elementType = def.elementType ?: return
         if (options != null || loadingTitles?.isActive == true || current.none { filter -> filter.values.any { it != "me" } }) return
         loadingTitles = cs.launch {
-            val loaded = runCatchingUnlessCancelled { loadOptions(def.elementType) }.getOrNull() ?: return@launch
+            val loaded = runCatchingUnlessCancelled { loadOptions(elementType) }.getOrNull() ?: return@launch
             withContext(Dispatchers.EDT) {
                 options = loaded
                 render()
@@ -137,8 +184,9 @@ class QuickFilterLink(
 
     private fun choose() {
         if (choosing?.isActive == true) return
+        val def = def
         choosing = cs.launch {
-            val loaded = try {
+            val loaded = if (def.elementType == null) emptyList() else try {
                 loadOptions(def.elementType)
             } catch (e: CancellationException) {
                 throw e
@@ -155,6 +203,8 @@ class QuickFilterLink(
                     .setNamerForFiltering { it.title }
                     .also { builder -> selected?.let { builder.setSelectedValue(it, true) } }
                     .setItemChosenCallback { choice ->
+                        // "Any" while the other dropdown of the same filter sets it: nothing to change.
+                        if (choice == selected && choice.filter == null) return@setItemChosenCallback
                         current = listOfNotNull(choice.filter)
                         render()
                         onChange(choice.filter)
