@@ -71,7 +71,7 @@ object WorkPackageCells {
             ?.takeUnless { it is JsonNull }
             ?: workPackage.raw[MILESTONE_DATE].takeIf { column in MILESTONE_DATE_COLUMNS }
         if (property != null && property !is JsonNull) return format(property, zone)
-        val links = workPackage.links.list(column)
+        val links = workPackage.links.visible(column)
         return links.mapNotNull { it.title }.joinToString(", ")
     }
 

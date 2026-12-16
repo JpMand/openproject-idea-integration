@@ -437,10 +437,12 @@ class WorkPackageDetailPanel(
             EditorKind.LINKS -> chooseOnce {
                 val options = controller.allowedOptions(attribute)
                 withContext(Dispatchers.EDT) {
-                    val selected = details.workPackage.links.list(attribute).mapNotNull { it.href }.toSet()
+                    val current = details.workPackage.links.list(attribute)
+                    val selected = current.filterNot { it.isUndisclosed }.mapNotNull { it.href }.toSet()
                     val dialog = ChooseValuesDialog(project, OpenProjectBundle.message("detail.choose.title", name), options, selected)
                     if (dialog.showAndGet()) {
-                        val chosen = dialog.chosen()
+                        // Values no longer available are not shown, but OpenProject keeps them only when they are sent back.
+                        val chosen = dialog.chosen() + current.filter { it.isUndisclosed }.mapNotNull { it.href }
                         perform { controller.update { it.links(attribute, chosen) } }
                     }
                 }

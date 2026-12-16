@@ -4,6 +4,7 @@ import com.github.jpmand.openproject.idea.api.Fixtures
 import com.github.jpmand.openproject.idea.api.OpenProjectApi
 import com.github.jpmand.openproject.idea.ui.common.HtmlView
 import com.github.jpmand.openproject.idea.ui.list.WorkPackageCells
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +26,22 @@ class WorkPackageCellsTest {
         assertEquals(workPackage.links.title("project"), WorkPackageCells.text(workPackage, "project"))
         assertEquals("", WorkPackageCells.text(workPackage, "assignee"))
         assertEquals("", WorkPackageCells.text(workPackage, "noSuchColumn"))
+    }
+
+    @Test
+    fun `custom field values no longer available are hidden`() {
+        val json = Fixtures.json("work_package.json")
+        val links = json["_links"] as JsonObject
+        val withValues = OpenProjectApi.decodeWorkPackage(JsonObject(json + mapOf("_links" to JsonObject(links + mapOf(
+            "customField3" to Json.parseToJsonElement(
+                """[{"href":"/api/v3/custom_options/1","title":"Red"},{"href":"urn:openproject-org:api:v3:undisclosed","title":"Value no longer available"}]""",
+            ),
+            "customField4" to Json.parseToJsonElement("""{"href":"urn:openproject-org:api:v3:undisclosed","title":"Value no longer available"}"""),
+        )))))
+        assertEquals("Red", WorkPackageCells.text(withValues, "customField3"))
+        assertEquals("", WorkPackageCells.text(withValues, "customField4"))
+        assertEquals(2, withValues.links.list("customField3").size)
+        assertNull(withValues.links["customField4"]?.id)
     }
 
     @Test

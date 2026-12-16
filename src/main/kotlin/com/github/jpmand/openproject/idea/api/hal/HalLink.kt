@@ -27,8 +27,18 @@ data class HalLink(
     val templated: Boolean = false,
     val method: String? = null,
 ) {
-    /** Last path segment of [href], e.g. "7" for "/api/v3/statuses/7". */
-    val id: String? get() = href?.substringBefore('?')?.trimEnd('/')?.substringAfterLast('/')
+    /** Last path segment of [href], e.g. "7" for "/api/v3/statuses/7"; null for an [isUndisclosed] link. */
+    val id: String? get() = href?.takeUnless { isUndisclosed }?.substringBefore('?')?.trimEnd('/')?.substringAfterLast('/')
+
+    /**
+     * A value the user may not see. OpenProject 18 also sends one for a custom field value that is no longer available
+     * in the project ("Value no longer available"); such values are hidden, but sent back when the field is saved.
+     */
+    val isUndisclosed: Boolean get() = href == UNDISCLOSED
+
+    companion object {
+        const val UNDISCLOSED = "urn:openproject-org:api:v3:undisclosed"
+    }
 }
 
 /**
@@ -41,6 +51,9 @@ class HalLinks(val all: Map<String, List<HalLink>>) {
     operator fun get(rel: String): HalLink? = all[rel]?.firstOrNull()
 
     fun list(rel: String): List<HalLink> = all[rel].orEmpty()
+
+    /** [list] without the values the user may not see ([HalLink.isUndisclosed]). */
+    fun visible(rel: String): List<HalLink> = list(rel).filterNot { it.isUndisclosed }
 
     fun href(rel: String): String? = get(rel)?.href
 

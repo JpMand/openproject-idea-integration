@@ -919,7 +919,7 @@ class WorkPackageListPanel(
 
     /** The avatar of the user (or group) in a single-principal column: assignee, author, accountable, user custom fields. */
     private fun avatar(workPackage: WorkPackage, columnId: String): Icon? {
-        val link = workPackage.links.list(columnId).singleOrNull() ?: return null
+        val link = workPackage.links.visible(columnId).singleOrNull() ?: return null
         val href = link.href?.takeIf(Avatars::isPrincipal) ?: return null
         val server = serverId ?: return null
         return Avatars.getInstance().icon(server, href, link.title) { connection?.takeUnless { it.isClosed } ?: connect(project, server).second }

@@ -92,7 +92,7 @@ class PropertiesPanel(
 
     /** User attributes (People: assignee, accountable; user custom fields) show the user's avatar before the value. */
     private fun withAvatar(details: WorkPackageDetails, attribute: String, value: JComponent): JComponent {
-        val link = details.workPackage.links.list(attribute).singleOrNull() ?: return value
+        val link = details.workPackage.links.visible(attribute).singleOrNull() ?: return value
         val icon = link.href?.takeIf(Avatars::isPrincipal)?.let { avatar(it, link.title) } ?: return value
         if (value is JBLabel) return value.apply { this.icon = icon; iconTextGap = JBUI.scale(6) }
         return JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
