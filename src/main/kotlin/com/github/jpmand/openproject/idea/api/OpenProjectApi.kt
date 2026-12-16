@@ -24,6 +24,7 @@ import com.github.jpmand.openproject.idea.api.model.WorkPackageType
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.accept
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
@@ -305,6 +306,10 @@ class OpenProjectApi(private val http: HttpClient, baseUrl: String) : AutoClosea
             timeout { requestTimeoutMillis = 10 * 60_000L }
         }.bodyAsChannel().copyTo(sink)
     }
+
+    /** The text behind [href], e.g. a work package's `markdown` link (OpenProject 18+). */
+    suspend fun text(href: String, type: ContentType = ContentType.Text.Any): String =
+        execute(HttpMethod.Get, resolve(href)) { accept(type) }.bodyAsText()
 
     // ---- relations ----
 

@@ -18,9 +18,15 @@ import com.intellij.ide.BrowserUtil
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
+import com.intellij.openapi.actionSystem.ActionPlaces
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.application.EDT
+import com.intellij.openapi.fileChooser.FileChooserFactory
+import com.intellij.openapi.fileChooser.FileSaverDescriptor
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
@@ -29,7 +35,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import io.ktor.http.ContentType
 import java.awt.datatransfer.StringSelection
+import java.nio.file.Files
 import javax.swing.JComponent
 
 internal fun notifyError(project: Project, message: String, cause: Throwable? = null) {
@@ -40,6 +48,24 @@ internal fun notifyError(project: Project, message: String, cause: Throwable? = 
             OpenProjectServers.getInstance(project).openServerSettings()
         })
     }
+    notification.notify(project)
+}
+
+/**
+ * The work package in context: the one the component offers, or, in the context menu of an OpenProject tool window tab,
+ * the work package of that tab (right-clicking a tab selects it).
+ */
+internal fun AnActionEvent.workPackageRef(): WorkPackageRef? {
+    getData(OpenProjectDataKeys.WORK_PACKAGE)?.let { return it }
+    if (place != ActionPlaces.TOOLWINDOW_POPUP) return null
+    val toolWindow = getData(PlatformDataKeys.TOOL_WINDOW) ?: return null
+    return project?.let { OpenProjectToolWindowManager.getInstance(it).selectedWorkPackageRef(toolWindow) }
+}
+
+internal fun notifyInfo(project: Project, message: String, vararg actions: AnAction) {
+    val notification = NotificationGroupManager.getInstance().getNotificationGroup("com.github.jpmand.openproject.idea")
+        .createNotification(message, NotificationType.INFORMATION)
+    actions.forEach(notification::addAction)
     notification.notify(project)
 }
 
@@ -74,7 +100,7 @@ class LogTimeAction : DumbAwareAction(AllIcons.Vcs.History) {
 
     override fun update(e: AnActionEvent) {
         val project = e.project
-        val ref = e.getData(OpenProjectDataKeys.WORK_PACKAGE)
+        val ref = e.workPackageRef()
         e.presentation.isEnabled = when {
             project == null -> false
             ref != null -> TimeEntries.canLogTime(ref.workPackage)
@@ -84,7 +110,7 @@ class LogTimeAction : DumbAwareAction(AllIcons.Vcs.History) {
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        val contextRef = e.getData(OpenProjectDataKeys.WORK_PACKAGE)
+        val contextRef = e.workPackageRef()
         val active = ActiveWorkPackageTracker.getInstance(project).active.value
         val serverId = contextRef?.server?.id ?: active?.serverId ?: return
         val workPackageId = contextRef?.workPackage?.id ?: active?.workPackageId ?: return
@@ -124,12 +150,12 @@ abstract class WorkPackageAction : DumbAwareAction() {
     override fun getActionUpdateThread() = ActionUpdateThread.BGT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = e.project != null && e.getData(OpenProjectDataKeys.WORK_PACKAGE) != null
+        e.presentation.isEnabledAndVisible = e.project != null && e.workPackageRef() != null
     }
 
     final override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        val ref = e.getData(OpenProjectDataKeys.WORK_PACKAGE) ?: return
+        val ref = e.workPackageRef() ?: return
         perform(project, ref, e)
     }
 
@@ -168,13 +194,103 @@ class StartWorkingAction : WorkPackageAction() {
     override fun update(e: AnActionEvent) {
         super.update(e)
         val project = e.project ?: return
-        val ref = e.getData(OpenProjectDataKeys.WORK_PACKAGE) ?: return
+        val ref = e.workPackageRef() ?: return
         e.presentation.isEnabled = !ActiveWorkPackageTracker.getInstance(project).isActive(ref.server.id, ref.workPackage.id)
     }
 
     override fun perform(project: Project, ref: WorkPackageRef, e: AnActionEvent) {
         ActiveWorkPackageTracker.getInstance(project).activate(ref.server, ref.workPackage)
         e.getData(OpenProjectDataKeys.REFRESHER)?.run()
+    }
+}
+
+/** Saves the work package as PDF, as OpenProject (18+) exports it. */
+class ExportWorkPackagePdfAction : WorkPackageAction() {
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        if (e.workPackageRef()?.workPackage?.links?.has(EXPORT_PDF) != true) e.presentation.isEnabledAndVisible = false
+    }
+
+    override fun perform(project: Project, ref: WorkPackageRef, e: AnActionEvent) {
+        val href = ref.workPackage.links.href(EXPORT_PDF) ?: return
+        val descriptor = FileSaverDescriptor(OpenProjectBundle.message("export.pdf.title"), "", "pdf")
+        val target = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
+            .save(fileName(ref.workPackage.presentableId) + ".pdf")?.file?.toPath() ?: return
+        OpenProjectProjectScope.getInstance(project).cs.launch {
+            try {
+                withBackgroundProgress(project, OpenProjectBundle.message("export.pdf.progress", ref.workPackage.presentableId)) {
+                    val (_, connection) = connect(project, ref.server.id)
+                    withContext(Dispatchers.IO) {
+                        try {
+                            Files.newOutputStream(target).use { connection.api.download(href, it) }
+                        } catch (failed: Throwable) {
+                            Files.deleteIfExists(target)
+                            throw failed
+                        }
+                    }
+                }
+                withContext(Dispatchers.EDT) {
+                    notifyInfo(project, OpenProjectBundle.message("export.pdf.done", target.fileName.toString()),
+                        NotificationAction.createSimpleExpiring(OpenProjectBundle.message("export.pdf.open")) {
+                            BrowserUtil.browse(target.toFile())
+                        })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                withContext(Dispatchers.EDT) { notifyError(project, describeError(e), e) }
+            }
+        }
+    }
+
+    companion object {
+        private const val EXPORT_PDF = "exportPdf"
+
+        /** A file name from the work package id ("PROJ-12" or "#12"). */
+        internal fun fileName(presentableId: String): String =
+            presentableId.replace(Regex("""[^\p{L}\p{N}._-]+"""), "").ifEmpty { "work-package" }
+    }
+}
+
+/** Copies the work package as Markdown, as OpenProject (18+) renders it. */
+class CopyWorkPackageMarkdownAction : WorkPackageAction() {
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        if (e.workPackageRef()?.workPackage?.links?.has(MARKDOWN) != true) e.presentation.isEnabledAndVisible = false
+    }
+
+    override fun perform(project: Project, ref: WorkPackageRef, e: AnActionEvent) {
+        val href = ref.workPackage.links.href(MARKDOWN) ?: return
+        OpenProjectProjectScope.getInstance(project).cs.launch {
+            try {
+                val markdown = withBackgroundProgress(project, OpenProjectBundle.message("copy.markdown.progress", ref.workPackage.presentableId)) {
+                    val (_, connection) = connect(project, ref.server.id)
+                    connection.api.text(href, MARKDOWN_TYPE)
+                }
+                withContext(Dispatchers.EDT) {
+                    CopyPasteManager.getInstance().setContents(StringSelection(markdown))
+                    notifyInfo(project, OpenProjectBundle.message("copy.markdown.done", ref.workPackage.presentableId))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                withContext(Dispatchers.EDT) { notifyError(project, describeError(e), e) }
+            }
+        }
+    }
+
+    private companion object {
+        const val MARKDOWN = "markdown"
+        val MARKDOWN_TYPE = ContentType("text", "markdown")
+    }
+}
+
+/** The work package actions of an OpenProject tool window tab's context menu: shown for work package tabs only. */
+class WorkPackageTabActionGroup : DefaultActionGroup() {
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
+
+    override fun update(e: AnActionEvent) {
+        e.presentation.isVisible = e.workPackageRef() != null
     }
 }
 

@@ -90,6 +90,10 @@
                 icon="AllIcons.Actions.Copy"/>
         <action id="com.github.jpmand.openproject.idea.StartWorking" class="com.github.jpmand.openproject.idea.actions.StartWorkingAction"
                 icon="AllIcons.Actions.Execute"/>
+        <action id="com.github.jpmand.openproject.idea.ExportPdf" class="com.github.jpmand.openproject.idea.actions.ExportWorkPackagePdfAction"
+                icon="AllIcons.ToolbarDecorator.Export"/>
+        <action id="com.github.jpmand.openproject.idea.CopyMarkdown" class="com.github.jpmand.openproject.idea.actions.CopyWorkPackageMarkdownAction"
+                icon="AllIcons.Actions.Copy"/>
         <action id="com.github.jpmand.openproject.idea.Refresh" class="com.github.jpmand.openproject.idea.actions.RefreshAction"/>
 
         <group id="com.github.jpmand.openproject.idea.ToolsMenu" popup="true" icon="/icons/openproject.svg">
@@ -121,6 +125,16 @@
             <separator/>
             <reference ref="com.github.jpmand.openproject.idea.OpenInBrowser"/>
             <reference ref="com.github.jpmand.openproject.idea.CopyLink"/>
+        </group>
+        <group id="com.github.jpmand.openproject.idea.WorkPackageTab" class="com.github.jpmand.openproject.idea.actions.WorkPackageTabActionGroup">
+            <reference ref="com.github.jpmand.openproject.idea.StartWorking"/>
+            <reference ref="com.github.jpmand.openproject.idea.LogTime"/>
+            <separator/>
+            <reference ref="com.github.jpmand.openproject.idea.OpenInBrowser"/>
+            <reference ref="com.github.jpmand.openproject.idea.ExportPdf"/>
+            <reference ref="com.github.jpmand.openproject.idea.CopyMarkdown"/>
+            <separator/>
+            <add-to-group group-id="ToolWindowContextMenu" anchor="first"/>
         </group>
     </actions>
 </idea-plugin>

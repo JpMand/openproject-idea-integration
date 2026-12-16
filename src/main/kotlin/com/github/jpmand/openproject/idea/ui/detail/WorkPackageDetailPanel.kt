@@ -12,6 +12,7 @@ import com.github.jpmand.openproject.idea.core.cancelJob
 import com.github.jpmand.openproject.idea.core.describeError
 import com.github.jpmand.openproject.idea.core.runCatchingUnlessCancelled
 import com.github.jpmand.openproject.idea.ui.OpenProjectDataKeys
+import com.github.jpmand.openproject.idea.ui.WorkPackageRef
 import com.github.jpmand.openproject.idea.ui.common.Avatars
 import com.github.jpmand.openproject.idea.ui.common.HtmlView
 import com.github.jpmand.openproject.idea.ui.common.MarkdownField
@@ -109,6 +110,9 @@ class WorkPackageDetailPanel(
     private val cs = OpenProjectProjectScope.getInstance(project).childScope("WorkPackageDetailPanel")
 
     val controller = WorkPackageDetailController(project, serverId, workPackageId)
+
+    /** The work package shown, once loaded. */
+    val workPackageRef: WorkPackageRef? get() = controller.details.value?.ref
 
     private var loadJob: Job? = null
     private var choosing = false

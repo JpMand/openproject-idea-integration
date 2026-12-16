@@ -4,6 +4,7 @@ import com.github.jpmand.openproject.idea.OpenProjectBundle
 import com.github.jpmand.openproject.idea.core.OpenProjectServers
 import com.github.jpmand.openproject.idea.core.OpenProjectServersListener
 import com.github.jpmand.openproject.idea.core.ServerChanges
+import com.github.jpmand.openproject.idea.ui.WorkPackageRef
 import com.github.jpmand.openproject.idea.ui.detail.WorkPackageDetailPanel
 import com.github.jpmand.openproject.idea.ui.list.ListViewState
 import com.github.jpmand.openproject.idea.ui.list.WorkPackageListPanel
@@ -283,6 +284,13 @@ class OpenProjectToolWindowManager(private val project: Project) : PersistentSta
 
         override fun dispose() = Unit
     }
+
+    /**
+     * The work package of the selected tab of [toolWindow], once loaded (the tab context menu acts on it); `null` for list tabs
+     * and other tool windows.
+     */
+    fun selectedWorkPackageRef(toolWindow: ToolWindow? = toolWindow()): WorkPackageRef? =
+        ((toolWindow?.contentManager?.selectedContent?.component as? LazyTab)?.created() as? WorkPackageDetailPanel)?.workPackageRef
 
     @TestOnly
     internal fun tabs(): List<TabInfo> = toolWindow()?.contentManager?.contents?.mapNotNull(::info).orEmpty()

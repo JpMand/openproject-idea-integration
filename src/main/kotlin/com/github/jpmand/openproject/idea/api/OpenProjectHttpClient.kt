@@ -105,18 +105,24 @@ object OpenProjectHttpClient {
                 override fun log(message: String) = LOG.debug(message)
             }
             level = LogLevel.INFO
-            sanitizeHeader { it == HttpHeaders.Authorization }
+            sanitizeHeader { it == HttpHeaders.Authorization || it == API_KEY_HEADER }
         }
         config.apiToken?.takeIf { it.isNotBlank() }?.let { token -> install(apiKeyAuth(Url(config.baseUrl), token)) }
     }
 
+    /** The header that authenticates the API key outside the API (e.g. a work package's `.md` export, OpenProject 18+). */
+    const val API_KEY_HEADER = "X-OpenProject-API-Key"
+
     /** Adds the API key only to requests for the OpenProject host, never to redirects or external download URLs. */
     private fun apiKeyAuth(base: Url, token: String) = createClientPlugin("OpenProjectApiKeyAuth") {
         val header = "Basic " + Base64.getEncoder().encodeToString("apikey:$token".toByteArray(Charsets.UTF_8))
+        val apiPath = base.encodedPath.trimEnd('/') + "/api/"
         onRequest { request, _ ->
             val url = request.url.build()
             if (url.protocol == base.protocol && url.host.equals(base.host, ignoreCase = true) && url.port == base.port) {
                 request.headers[HttpHeaders.Authorization] = header
+                // Pages outside the API do not take Basic auth for API keys, only this header.
+                if (!url.encodedPath.startsWith(apiPath)) request.headers[API_KEY_HEADER] = token
             }
         }
     }
